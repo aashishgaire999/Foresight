@@ -10,7 +10,7 @@ Foresight shows leaders which critical skills depend on one person, what happens
 
 ## Why we built it
 
-Foresight was our entry at Southwest MN Hacks 2026. Our team of four had three prompts to choose from, and we picked the one about workforce risk: which skills in a company live in one person's head, and what breaks when that person leaves. It shows those risks for each team, lets you remove someone to see the impact, and ranks who inside the company could step in. We placed 3rd.
+Foresight was our entry at Southwest MN Hacks 2026. Our team of four had three prompts to choose from, and we picked the one about workforce risk: which skills in a company live in one person's head, and what breaks when that person leaves. It shows those risks for each team, lets you remove someone to see the impact, and ranks who inside the company could step in. We placed 3rd. I wrote the code, and the team shaped the idea and the product decisions with me.
 
 ## What it does
 - **Workforce overview:** readiness score, capability coverage and single-point knowledge risks per team.
