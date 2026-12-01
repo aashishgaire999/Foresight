@@ -4,6 +4,8 @@
 
 🥉 3rd place, Southwest MN Hacks 2026 · [Live demo](https://skillspulse-backend.vercel.app) · [Devpost](https://devpost.com/software/foresight-4dwhsb)
 
+![Foresight workforce overview](docs/screenshot.jpg)
+
 Foresight shows leaders which critical skills depend on one person, what happens if that person leaves, and who inside the company could step in. It turns a company's strategy into future skill targets with Gemini, then plans the training to close each gap.
 
 ## What it does
