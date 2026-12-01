@@ -1,24 +1,41 @@
-# Foresight Backend
+# Foresight
 
-The live product (`app/static/index.html`) is a self-contained frontend with its
-own tested JavaScript calculation engine — it does not call this backend for
-readiness, coverage, risk, succession, or match numbers. This FastAPI backend
-serves that page and hosts the three real AI calls (`/api/strategy/analyze`,
-`/api/skills/suggest`, `/api/data/validate`, all calling Gemini).
+**See the skill gap before it becomes a business problem.**
 
-`app/engine.py` is a separate, real, unit-tested (`pytest -q`, 8 tests)
-implementation of similar workforce-readiness math, described below. It is
-**not currently wired to any live number in the UI** — only `readiness()` and
-`critical_gaps()` from it are used, and only inside `/api/strategy/analyze`'s
-response payload. Its formulas differ in places from the frontend's (e.g.
-capability coverage is a 70/30 blend here vs. a top-N-ratio average in the
-frontend) — this is a known, intentional gap, not a bug: unifying the two
-was evaluated and deliberately deferred as disproportionate risk for a
-hackathon timeline, since no live number actually depends on the mismatch.
+🥉 3rd place, Southwest MN Hacks 2026 · [Live demo](https://skillspulse-backend.vercel.app) · [Devpost](https://devpost.com/software/foresight-4dwhsb)
 
-## What `app/engine.py` calculates
+Foresight shows leaders which critical skills depend on one person, what happens if that person leaves, and who inside the company could step in. It turns a company's strategy into future skill targets with Gemini, then plans the training to close each gap.
 
-### 1. Effective skill
+## What it does
+- **Workforce overview:** readiness score, capability coverage and single-point knowledge risks per team.
+- **Stress test:** remove an employee and see readiness, coverage and estimated downtime cost change.
+- **Talent match:** ranks internal backups by skill fit, adjacent skills, evidence, growth rate and career interest.
+- **Talent plans:** turns a gap into a tracked plan with an estimated time to readiness.
+- **AI features (Gemini):** translate a written strategy into future skill targets, suggest skill updates from work evidence, and check that an uploaded file is workforce data before importing it.
+
+## Stack
+FastAPI (Python) · Gemini API · vanilla JavaScript frontend · pytest · Vercel
+
+## How it is built
+- The live app (`app/static/index.html`) is a self-contained frontend with its own tested calculation engine.
+- The FastAPI server (`app/main.py`) serves the app and runs the three Gemini calls. Gemini calls retry on quota and transient errors and never return raw errors to the browser.
+- `app/engine.py` is a unit-tested Python version of the readiness math, documented below.
+
+## Run locally
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+Open http://127.0.0.1:8000. API docs at `/docs`, health check at `/health`. Set `GEMINI_API_KEY` in the environment before using the AI features.
+
+```bash
+pytest -q
+```
+
+## The math (`app/engine.py`)
+
+#### 1. Effective skill
 
 `effective_skill = raw_skill × confidence_factor × freshness_factor`
 
@@ -30,7 +47,7 @@ hackathon timeline, since no live number actually depends on the mismatch.
   - <=365 days: 0.84
   - older: 0.70
 
-### 2. Capability coverage
+#### 2. Capability coverage
 
 Coverage deliberately combines two signals:
 
@@ -44,21 +61,21 @@ Where:
 
 This prevents a crowd of partially skilled employees from making a critical capability look fully covered, while still recognizing developable internal talent.
 
-### 3. Workforce readiness
+#### 3. Workforce readiness
 
 `readiness = weighted average of capability coverage`
 
 Weights are explicit in `app/data.py` and sum to 1.
 
-### 4. Single-point knowledge risk
+#### 4. Single-point knowledge risk
 
 A critical/high skill is a single-point risk when <=1 employee has effective proficiency >=90% of the required target.
 
-### 5. Succession coverage
+#### 5. Succession coverage
 
 Percent of critical/high skills with at least 2 employees at >=90% of the target.
 
-### 6. Backup / Talent Match
+#### 6. Backup / Talent Match
 
 - 45% exact target skill fit
 - 20% adjacent skill fit
@@ -66,37 +83,19 @@ Percent of critical/high skills with at least 2 employees at >=90% of the target
 - 10% observed growth rate
 - 10% career-interest alignment (matched against an explicit per-skill `related_keywords` list — see `app/data.py`)
 
-### 7. Time to readiness
+#### 7. Time to readiness
 
 `months = skill_gap / observed_skill_growth_points_per_month`
 
 Then converted to weeks. This is an estimate, not a promise.
 
-### 8. Financial exposure
+#### 8. Financial exposure
 
 `estimated exposure = expert-equivalent coverage gap × downtime cost/day × recovery days`
 
 This is dimensionally correct and uses editable business assumptions. It is a scenario estimate, not an accounting loss.
 
-## Run locally
-
-```bash
-cd skillspulse-backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-Open API docs:
-
-`http://127.0.0.1:8000/docs`
-
-Health check:
-
-`http://127.0.0.1:8000/health`
-
-## Endpoints
+## API
 
 - `GET /` — serves the frontend
 - `GET /health`
@@ -104,18 +103,5 @@ Health check:
 - `POST /api/skills/suggest` — Gemini call, proposes a skill-score update from evidence text
 - `POST /api/data/validate` — Gemini call, classifies uploaded file content as workforce-related or not before Connect Your Data imports anything
 
-`app/engine.py`'s other functions (`capability_coverage`, `backup_scores`,
-`succession_coverage`, `total_exposure`, `scenario_employee_unavailable`,
-`qualified_count`, `single_point_risks`) have no corresponding REST route —
-they exist only as tested library code. Their previous routes
-(`/api/overview`, `/api/employees`, `/api/talent-match`,
-`/api/simulations/employee-unavailable`, `/api/skills/verify`,
-`/api/future-requirements`, `/api/business-impact`, `/api/reset-demo`) were
-removed since the frontend never called them and an unused, differently-
-calculated API surface is more confusing than no API surface.
-
-## Test
-
-```bash
-pytest -q
-```
+## Known gaps
+The Python engine and the frontend engine use slightly different coverage formulas (70/30 blend vs. top-N average). Unifying them was deferred during the hackathon because no live number depends on the Python version.
